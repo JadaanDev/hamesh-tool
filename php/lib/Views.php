@@ -106,6 +106,14 @@ pre.md-preview {
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: start; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
 th { color: var(--muted); font-weight: 600; }
+.table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 640px) {
+  .wrap { padding: 18px 14px calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .card { padding: 16px; border-radius: 14px; }
+  .btn { min-height: 42px; touch-action: manipulation; }
+  .input { font-size: 16px; }
+  .center-box { margin-top: 4vh; }
+}
 CSS;
     }
 
@@ -125,7 +133,7 @@ CSS;
 <html lang="{$lang}" dir="{$dir}">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <title>{$title}</title>
   <style>{$css}</style>
@@ -184,7 +192,7 @@ HTML;
 <html lang="{$lang}" dir="{$dir}">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <title>{$siteTitle}</title>
   <style>{$css}</style>
@@ -315,7 +323,7 @@ CARD;
 <html lang="{$lang}" dir="{$dir}">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <title>{$siteTitle}</title>
   <style>{$css}</style>
@@ -409,7 +417,7 @@ ROW;
 <html lang="{$lang}" dir="{$dir}">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <title>Admin • {$siteTitle}</title>
   <style>{$css}</style>
@@ -449,10 +457,12 @@ ROW;
 
     <div class="card">
       <h3 style="margin-top:0;">Hosted Documents</h3>
-      <table>
-        <thead><tr><th>File</th><th>Size</th><th>Action</th></tr></thead>
-        <tbody>{$rows}</tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Size</th><th>Action</th></tr></thead>
+          <tbody>{$rows}</tbody>
+        </table>
+      </div>
     </div>
 
     <div class="card">
@@ -490,7 +500,7 @@ HTML;
         $roTag = $readonly ? '<span style="color:#fcd34d;font-weight:600;">Read-Only</span>' : '';
 
         return <<<HTML
-<div class="hm-root" data-hamesh-ignore="true" style="position:fixed;top:12px;left:12px;z-index:2147483000;display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.25);backdrop-filter:blur(8px);font-family:system-ui,sans-serif;font-size:12px;color:#e2e8f0;box-shadow:0 8px 24px rgba(0,0,0,0.35);">
+<div class="hm-root" data-hamesh-ignore="true" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483000;display:flex;align-items:center;gap:8px;padding:6px 11px;border-radius:999px;background:rgba(15,23,42,0.92);border:1px solid rgba(148,163,184,0.25);backdrop-filter:blur(8px);font-family:system-ui,sans-serif;font-size:12px;color:#e2e8f0;box-shadow:0 8px 24px rgba(0,0,0,0.35);max-width:calc(100vw - 20px);">
   <a href="{$base}/" style="color:#fff;text-decoration:none;font-weight:700;">← هامش Portal</a>
   {$adminLink}
   {$roTag}

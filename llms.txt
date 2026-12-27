@@ -1,0 +1,51 @@
+# هامش — Hamesh Tool (llms.txt)
+
+> Self-hosted, zero-dependency private margin-review tool (Arabic RTL + English LTR, desktop & mobile iOS/Android).
+> Hosts HTML/Markdown documents behind a private access code + optional admin code + multi-layer bot protection, and syncs margin notes to AI-ready `hamesh-reviews.md`.
+
+## Quick Architecture Map
+
+- `sdk/hamesh.js` & `sdk/hamesh.css` — Standalone zero-dependency browser SDK. Supports desktop (`mouseup`/`keyup`) and mobile iOS Safari / Android Chrome (`selectionchange`/`touchend`, docked safe-area pill, `100dvh`, `16px` anti-zoom inputs). Sends `credentials: 'same-origin'` and `X-Hamesh-CSRF` on sync requests.
+- `php/index.php` — PHP 8.0+ front controller (Apache/cPanel/Nginx/built-in server). Enforces bot shield, private access code auth, CSRF, read-only lockdown, auto-SDK injection, and Markdown rendering.
+- `php/config.php` — Loads `.env` or `php/config.local.php`. Fails closed (503) if `HAMESH_ACCESS_CODE` is unset.
+- `php/lib/Security.php` — `X-Robots-Tag: noindex`, bad-bot UA blocking, honeypot + form timing check, IP rate limiting + lockout, timing-safe verification (`hash_equals`, `password_verify`, `sha256:`), `HttpOnly`/`SameSite=Lax` sessions, per-session CSRF.
+- `php/lib/Storage.php` — Path-traversal-safe document listing/upload/delete in `php/docs/`, atomic writes to `php/storage/hamesh-reviews.md` & `.json`, lightweight Markdown-to-HTML renderer.
+- `php/lib/Views.php` — Bilingual RTL/LTR responsive UI (Setup Locked, Login Gate, Document Hub, Admin Panel, Floating Bar).
+- `php/.htaccess`, `php/docs/.htaccess`, `php/storage/.htaccess`, `php/nginx.conf.example`, `php/robots.txt` — Web-server-level bot blocking and direct-access denial for `docs/`, `storage/`, `lib/`, and config files.
+- `server/hamesh-server.mjs` — Zero-dependency local Node.js server with optional `--code`, `--block-bots`, `--auto-inject`, CSRF, and rate limiting.
+- `scripts/hash-code.mjs` — CLI to generate random private codes and `sha256:<hex>` hashes.
+
+## Configuration Keys (`.env` or `php/config.local.php`)
+
+- `HAMESH_ACCESS_CODE` (required for PHP): Reviewer private code (plain, `$2y$`/`$argon2` hash, or `sha256:<hex>`).
+- `HAMESH_ADMIN_CODE` (optional): Separate admin code unlocking `/admin` (upload/delete `.html`/`.md`, read-only lockdown, download/clear reviews).
+- `HAMESH_BLOCK_BOTS` (default `true`): Blocks known crawlers, AI scrapers, headless browsers, and scanners.
+- `HAMESH_AUTO_INJECT_SDK` (default `true`): Auto-injects `hamesh.css` + `hamesh.js` into hosted docs.
+- `HAMESH_MAX_ATTEMPTS` (`5`), `HAMESH_LOCKOUT_SECONDS` (`900`), `HAMESH_SESSION_TTL` (`28800`), `HAMESH_TRUST_PROXY` (`false`).
+
+## HTTP Routes & API Contract
+
+- `GET /robots.txt` — Disallows all crawlers.
+- `GET|POST /login`, `POST /logout` — Private access gate (requires CSRF + empty honeypot `website`).
+- `GET /` — Authenticated Document Hub.
+- `GET /doc/{filename}` — Serves `.html`/`.htm`/`.md` from `php/docs/` with SDK + `<meta name="hamesh-csrf">` injected.
+- `GET /sdk/hamesh.js`, `GET /sdk/hamesh.css` — Authenticated SDK assets.
+- `GET /api/hamesh/health` — Returns `{ ok, tool, project, reviewFile, readonly, role, csrfToken }`.
+- `GET /api/hamesh/reviews` — Returns `{ ok, reviewFile, reviews }`.
+- `POST /api/hamesh/reviews` — Requires `X-Hamesh-CSRF` header; persists `{ project, reviews, markdown }` to `hamesh-reviews.md` & `.json`.
+- `GET /download/reviews.md`, `GET /download/reviews.json` — Authenticated exports.
+- `GET /admin`, `POST /admin/action` — Admin-only control panel (`upload_doc`, `delete_doc`, `toggle_readonly`, `clear_resolved`, `clear_all`).
+
+## CLI Commands
+
+- Generate code/hash: `node scripts/hash-code.mjs`
+- Run PHP server locally: `php -S 127.0.0.1:8080 -t php php/router.php` (or `npm run serve:php`)
+- Run Node server locally: `node server/hamesh-server.mjs --dir ./demo --reviews ./demo/hamesh-reviews.md --port 4321 [--code SECRET --block-bots --auto-inject]`
+
+## Applying `hamesh-reviews.md` (Batch AI Workflow)
+
+1. Read `hamesh-reviews.md` (located in `php/storage/hamesh-reviews.md` for PHP or the `--reviews` path for Node).
+2. Process ONLY open items (`### [ ] HM-...`). Skip resolved (`### [x]`) items.
+3. Group edits by `## Target: <file>` and locate each target using **Selected Text** and **Context Anchor** (`[[selected text]]`).
+4. Apply all edits cleanly in one pass; if `Suggested Replacement` is provided, prefer it unless it breaks surrounding syntax.
+5. Update applied items in `hamesh-reviews.md` from `### [ ]` to `### [x]` and `- **Status:** \`open\`` to `- **Status:** \`resolved\``.

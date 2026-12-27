@@ -976,11 +976,31 @@
       };
     }
 
+    _isTouchDevice() {
+      return Boolean(
+        (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+        'ontouchstart' in window ||
+        navigator.maxTouchPoints > 0
+      );
+    }
+
     _bindEvents() {
-      const onSelectionChange = () => setTimeout(() => this._handleSelection(), 10);
+      let selTimer = null;
+      const onSelectionChange = (delay = 10) => {
+        clearTimeout(selTimer);
+        selTimer = setTimeout(() => this._handleSelection(), delay);
+      };
       document.addEventListener('mouseup', (e) => {
         if (e.target.closest?.('.hm-root')) return;
-        onSelectionChange();
+        onSelectionChange(10);
+      });
+      document.addEventListener('touchend', (e) => {
+        if (e.target.closest?.('.hm-root')) return;
+        onSelectionChange(140);
+      }, { passive: true });
+      document.addEventListener('selectionchange', () => {
+        if (this.el.modalBackdrop.classList.contains('hm-open')) return;
+        onSelectionChange(this._isTouchDevice() ? 160 : 40);
       });
       document.addEventListener('keyup', (e) => {
         if (e.target.closest?.('.hm-root')) return;
@@ -992,7 +1012,7 @@
           }
           return;
         }
-        onSelectionChange();
+        onSelectionChange(10);
       });
 
       document.addEventListener('click', (e) => {
@@ -1007,10 +1027,15 @@
         }
       });
 
-      this.el.pill.addEventListener('mousedown', (e) => e.preventDefault());
-      this.el.pill.addEventListener('click', () => {
+      const openFromPill = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         if (this.pendingSelection) this._openComposer(this.pendingSelection);
-      });
+      };
+      this.el.pill.addEventListener('mousedown', (e) => e.preventDefault());
+      this.el.pill.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+      this.el.pill.addEventListener('click', openFromPill);
+      this.el.pill.addEventListener('touchend', openFromPill, { passive: false });
 
       this.el.langQuickBtn.addEventListener('click', () => {
         this._saveSettings({ lang: this.settings.lang === 'ar' ? 'en' : 'ar' }, false);
@@ -1129,10 +1154,18 @@
         this._hidePill();
         return;
       }
-      const x = Math.min(Math.max(rect.left + rect.width / 2, 105), window.innerWidth - 105);
-      const y = Math.max(rect.top - 10, 48);
-      this.el.pill.style.left = x + 'px';
-      this.el.pill.style.top = y + 'px';
+      if (this._isTouchDevice() || window.innerWidth <= 640) {
+        // Dock pill above safe area on iOS/Android so it never collides with native Copy/Share bar
+        this.el.pill.classList.add('hm-pill-mobile');
+        this.el.pill.style.left = '';
+        this.el.pill.style.top = '';
+      } else {
+        this.el.pill.classList.remove('hm-pill-mobile');
+        const x = Math.min(Math.max(rect.left + rect.width / 2, 105), window.innerWidth - 105);
+        const y = Math.max(rect.top - 10, 48);
+        this.el.pill.style.left = x + 'px';
+        this.el.pill.style.top = y + 'px';
+      }
       this.el.pill.style.display = 'inline-flex';
     }
 
