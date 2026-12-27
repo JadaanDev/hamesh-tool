@@ -1,0 +1,31 @@
+{
+  "name": "hamesh-tool",
+  "version": "1.0.0",
+  "description": "Self-hosted & local private margin-review tool powered by Hamesh (MarginMD) — standalone JS/HTML/CSS SDK + protected PHP web host & zero-dependency Node.js local server.",
+  "type": "module",
+  "main": "sdk/hamesh.js",
+  "bin": {
+    "hamesh-tool": "server/hamesh-server.mjs"
+  },
+  "scripts": {
+    "demo": "node server/hamesh-server.mjs --dir demo --reviews demo/hamesh-reviews.md --port 4321",
+    "serve": "node server/hamesh-server.mjs",
+    "serve:php": "php -S 127.0.0.1:8080 -t php php/router.php",
+    "hash-code": "node scripts/hash-code.mjs"
+  },
+  "keywords": [
+    "hamesh",
+    "marginmd",
+    "html-review",
+    "markdown-review",
+    "php",
+    "self-hosted",
+    "private-review"
+  ],
+  "author": "JadaanDev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JadaanDev/hamesh-tool.git"
+  }
+}

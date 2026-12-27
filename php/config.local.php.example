@@ -1,0 +1,32 @@
+<?php
+/**
+ * Optional local PHP configuration (copy to php/config.local.php).
+ * Ideal for shared hosting / cPanel where setting environment variables is inconvenient.
+ *
+ * SECURITY:
+ *   - Never commit php/config.local.php to Git (it is in .gitignore).
+ *   - You may use a plain secret code OR a hash generated via:
+ *       php -r "echo password_hash('your-secret-code', PASSWORD_DEFAULT);"
+ *     or:
+ *       node scripts/hash-code.mjs "your-secret-code"
+ */
+
+return [
+    'site_title'          => 'هامش — Hamesh Review Portal',
+    'project'             => 'my-private-project',
+    'default_lang'        => 'ar', // 'ar' or 'en'
+
+    // Required: Private access code for reviewers (plain string, bcrypt/argon2 hash, or "sha256:<hex>")
+    'access_code'         => 'CHANGE-ME-TO-A-STRONG-PRIVATE-CODE',
+
+    // Optional: Separate admin code to unlock /admin (upload/delete docs, manage reviews, read-only mode)
+    'admin_code'          => '',
+
+    // Bot protection & security
+    'block_bots'          => true,
+    'max_login_attempts'  => 5,
+    'lockout_seconds'     => 900,
+    'session_ttl_seconds' => 28800,
+    'trust_proxy_headers' => false, // Set true only behind Cloudflare / Nginx reverse proxy
+    'auto_inject_sdk'     => true,
+];

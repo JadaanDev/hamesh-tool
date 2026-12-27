@@ -1,0 +1,40 @@
+# هامش — Hamesh Tool Apache Protection & Front Controller
+Options -Indexes -MultiViews
+ServerSignature Off
+
+# Security & anti-indexing headers
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "no-referrer"
+</IfModule>
+
+# Block direct access to sensitive config, env, library, and hidden files
+<FilesMatch "(^\.|config(\.local)?\.php(\.example)?|router\.php|nginx\.conf\.example|\.env|\.json|\.md)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Block direct access to internal folders (docs, storage, lib)
+  RewriteRule ^(docs|storage|lib)(/|$) - [F,L]
+
+  # Block known aggressive crawlers / scrapers at web-server level
+  RewriteCond %{HTTP_USER_AGENT} (GPTBot|ChatGPT-User|CCBot|ClaudeBot|Bytespider|AhrefsBot|SemrushBot|MJ12bot|DotBot|Scrapy|sqlmap|Nikto|WPScan) [NC]
+  RewriteRule ^ - [F,L]
+
+  # Allow robots.txt directly
+  RewriteRule ^robots\.txt$ - [L]
+
+  # Route everything else through index.php
+  RewriteCond %{REQUEST_URI} !/index\.php$
+  RewriteRule ^ index.php [L,QSA]
+</IfModule>

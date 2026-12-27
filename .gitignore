@@ -1,0 +1,20 @@
+# Secrets & local config (NEVER commit!)
+.env
+.env.local
+php/.env
+php/config.local.php
+
+# Runtime review storage & rate-limit state
+php/storage/*
+!php/storage/.htaccess
+!php/storage/.gitkeep
+demo/hamesh-reviews.md
+demo/hamesh-reviews.json
+hamesh-reviews.md
+hamesh-reviews.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+node_modules/
+*.log
