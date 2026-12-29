@@ -24,6 +24,7 @@
 - **حقن تلقائي للـ SDK ودعم ملفات Markdown:** ضع أي ملف `.html` أو `.md` داخل `php/docs/` (أو ارفعه من `/admin`) وسيتم عرضه وحقن أداة هامش فيه تلقائياً.
 - **دعم كامل للجوال (iOS Safari و Android Chrome):** تحديد النص باللمس (`selectionchange`/`touchend`) مع شريط إضافة ملاحظة مثبت أسفل الشاشة لتفادي تعارضه مع قائمة النسخ، ودعم `100dvh` و `safe-area-inset` ومنع التكبير التلقائي لحقول الإدخال على iOS.
 - **جاهز لوكلاء الذكاء الاصطناعي (LLM-Ready):** يتضمن `llms.txt` و `AGENTS.md` لفهم المشروع وتشغيله وتطبيق ملف `hamesh-reviews.md` دفعة واحدة وبأقل استهلاك للـ Tokens.
+- **دعم أصلي لـ React و TypeScript (بدون خطوات بناء):** يتضمن `hamesh-tool/react` (`<HameshReview />`، `<HameshProvider />`، و `useHamesh()`) مع توجيه `'use client'` للعمل المباشر مع Next.js App Router و Vite و Remix و Astro، وتعريفات TypeScript كاملة (`sdk/hamesh.d.ts` و `react/index.d.ts`) مع دعم كامل لتبديل الصفحات في تطبيقات SPA.
 - **خادم محلي عبر Node.js (`server/hamesh-server.mjs`):** للتشغيل السريع على جهازك مع دعم اختياري للرمز الخاص وحظر البوتات.
 
 ---
@@ -81,7 +82,8 @@ Host and control private HTML/Markdown review documents on **any PHP web server*
 
 ```text
 hamesh-tool/
-├── sdk/                       # Standalone zero-dependency hamesh.js + hamesh.css (with CSRF support)
+├── sdk/                       # Standalone zero-dependency hamesh.js + hamesh.mjs (ESM) + hamesh.d.ts (TS) + hamesh.css
+├── react/                     # Zero-dependency React/Next.js bindings (<HameshReview />, <HameshProvider />, useHamesh) + TS types
 ├── php/                       # Ready-to-deploy PHP 8.0+ Web Host (Apache / cPanel / Nginx)
 │   ├── index.php              # Front controller: bot shield -> auth gate -> doc viewer / API / admin
 │   ├── router.php             # Router for PHP built-in dev server (`php -S`)
@@ -137,7 +139,88 @@ node server/hamesh-server.mjs \
   --auto-inject
 ```
 
-## 3. Security & Bot Protection Built In
+## 3. Using with React, Next.js & TypeScript
+
+Install directly from GitHub (or local path):
+
+```bash
+npm install github:JadaanDev/hamesh-tool
+```
+
+### React / Vite / Next.js (App Router & Pages Router)
+
+`hamesh-tool/react` includes `'use client'`, is 100% SSR-safe & React StrictMode-safe, and updates highlights automatically on route changes:
+
+```tsx
+import 'hamesh-tool/styles.css';
+import { HameshReview } from 'hamesh-tool/react';
+
+export function AppLayout({ children, pathname }: { children: React.ReactNode; pathname: string }) {
+  return (
+    <>
+      {children}
+      <HameshReview
+        enabled={process.env.NODE_ENV === 'development'}
+        project="my-website"
+        pageId={pathname}
+        sourceFile={`src/app${pathname}/page.tsx`}
+        lang="ar"
+      />
+    </>
+  );
+}
+```
+
+### Using the `useHamesh()` Hook & Provider
+
+Wrap your app with `<HameshProvider>` to read reactive review state (`reviews`, `openCount`, `isOpen`) or control Hamesh programmatically from any component:
+
+```tsx
+import 'hamesh-tool/styles.css';
+import { HameshProvider, useHamesh } from 'hamesh-tool/react';
+
+function ReviewToolbar() {
+  const { openCount, toggle, refreshHighlights, copyMarkdown } = useHamesh();
+  return (
+    <div>
+      <button onClick={toggle}>Reviews ({openCount})</button>
+      <button onClick={refreshHighlights}>Refresh Highlights</button>
+      <button onClick={() => copyMarkdown(true)}>Copy AI Prompt</button>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <HameshProvider project="my-website" lang="en">
+      <ReviewToolbar />
+      <main>Select any text to add a margin review.</main>
+    </HameshProvider>
+  );
+}
+```
+
+### Plain TypeScript / ESM (Astro, Svelte, Vue, Vanilla TS)
+
+```ts
+import 'hamesh-tool/styles.css';
+import Hamesh, { type HameshInitOptions } from 'hamesh-tool';
+
+const options: HameshInitOptions = {
+  project: 'my-ts-site',
+  pageId: window.location.pathname,
+  sourceFile: 'src/pages/index.astro',
+  lang: 'en',
+};
+
+const instance = Hamesh.init(options);
+// On SPA route change:
+instance?.setPage({ pageId: '/about', pageTitle: 'About', sourceFile: 'src/pages/about.astro' });
+// On cleanup:
+instance?.destroy();
+```
+
+## 4. Security & Bot Protection Built In
 
 | Layer | Protection |
 | :--- | :--- |

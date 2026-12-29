@@ -3,7 +3,46 @@
   "version": "1.0.0",
   "description": "Self-hosted & local private margin-review tool powered by Hamesh (MarginMD) — standalone JS/HTML/CSS SDK + protected PHP web host & zero-dependency Node.js local server.",
   "type": "module",
-  "main": "sdk/hamesh.js",
+  "main": "./sdk/hamesh.mjs",
+  "types": "./sdk/hamesh.d.ts",
+  "exports": {
+    ".": {
+      "types": "./sdk/hamesh.d.ts",
+      "import": "./sdk/hamesh.mjs",
+      "default": "./sdk/hamesh.js"
+    },
+    "./sdk": {
+      "types": "./sdk/hamesh.d.ts",
+      "import": "./sdk/hamesh.mjs",
+      "default": "./sdk/hamesh.js"
+    },
+    "./react": {
+      "types": "./react/index.d.ts",
+      "import": "./react/index.mjs"
+    },
+    "./styles.css": "./sdk/hamesh.css",
+    "./sdk/hamesh.css": "./sdk/hamesh.css",
+    "./sdk/hamesh.js": "./sdk/hamesh.js"
+  },
+  "peerDependencies": {
+    "react": ">=16.8.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "files": [
+    "sdk/",
+    "react/",
+    "server/",
+    "scripts/",
+    "php/",
+    "README.md",
+    "llms.txt",
+    "AGENTS.md",
+    "LICENSE"
+  ],
   "bin": {
     "hamesh-tool": "server/hamesh-server.mjs"
   },
@@ -19,6 +58,10 @@
     "html-review",
     "markdown-review",
     "php",
+    "react",
+    "typescript",
+    "nextjs",
+    "vite",
     "self-hosted",
     "private-review"
   ],

@@ -315,6 +315,11 @@
       this.searchQuery = '';
       this.pendingSelection = null;
       this.editingId = null;
+      this._listeners = new Set();
+      this._cleanupFns = [];
+      this._destroyed = false;
+      this._selTimer = null;
+      this._toastTimer = null;
 
       this._mountUI();
       this._bindEvents();
@@ -322,6 +327,81 @@
       this._renderHighlights();
       this._updateBadge();
       this._probeServer();
+    }
+
+    getState() {
+      const openCount = this.reviews.filter((r) => r.status !== 'resolved').length;
+      return {
+        reviews: this.reviews.slice(),
+        openCount,
+        resolvedCount: this.reviews.length - openCount,
+        isOpen: this.drawerOpen,
+        settings: Object.assign({}, this.settings),
+        serverAvailable: this.serverAvailable,
+        fileLinked: Boolean(this.fileHandle),
+        pageId: this.config.pageId,
+      };
+    }
+
+    subscribe(listener) {
+      if (typeof listener !== 'function') return () => {};
+      this._listeners.add(listener);
+      return () => {
+        this._listeners.delete(listener);
+      };
+    }
+
+    _emit() {
+      if (this._destroyed || this._listeners.size === 0) return;
+      const snapshot = this.getState();
+      for (const fn of Array.from(this._listeners)) {
+        try {
+          fn(snapshot);
+        } catch (_) {}
+      }
+    }
+
+    setPage(pageContext = {}) {
+      if (this._destroyed) return;
+      if (typeof pageContext.pageId === 'string' && pageContext.pageId.trim()) {
+        this.config.pageId = pageContext.pageId.trim();
+      }
+      if (typeof pageContext.pageTitle === 'string') {
+        this.config.pageTitle = pageContext.pageTitle;
+      }
+      if (typeof pageContext.sourceFile === 'string') {
+        this.config.sourceFile = pageContext.sourceFile;
+      }
+      this._renderHighlights();
+      this._updateBadge();
+      if (this.drawerOpen) this._renderDrawerBody();
+      this._emit();
+    }
+
+    refreshHighlights() {
+      if (this._destroyed) return;
+      this._renderHighlights();
+    }
+
+    destroy() {
+      if (this._destroyed) return;
+      this._destroyed = true;
+      clearTimeout(this._selTimer);
+      clearTimeout(this._toastTimer);
+      for (const fn of this._cleanupFns) {
+        try {
+          fn();
+        } catch (_) {}
+      }
+      this._cleanupFns = [];
+      this._listeners.clear();
+      this._clearHighlights();
+      if (this.el && this.el.root && this.el.root.parentNode) {
+        this.el.root.parentNode.removeChild(this.el.root);
+      }
+      if (activeInstance === this) {
+        activeInstance = null;
+      }
     }
 
     get t() {
@@ -359,6 +439,7 @@
       this._applySettingsToUI();
       this._renderHighlights();
       if (this.drawerOpen) this._renderDrawerBody();
+      this._emit();
       if (showToast) this.toast(this.t.toastSettingsSaved);
     }
 
@@ -370,6 +451,7 @@
       this._applySettingsToUI();
       this._renderHighlights();
       if (this.drawerOpen) this._renderDrawerBody();
+      this._emit();
       this.toast(this.t.toastSettingsReset);
     }
 
@@ -471,6 +553,7 @@
           }
           this.serverAvailable = true;
           this._updateSyncDot();
+          this._emit();
           const revRes = await fetch(this.config.syncEndpoint, {
             method: 'GET',
             credentials: 'same-origin',
@@ -506,6 +589,7 @@
       this._renderHighlights();
       this._updateBadge();
       if (this.drawerOpen) this._renderDrawerBody();
+      this._emit();
     }
 
     async _syncToServer() {
@@ -554,6 +638,7 @@
         synced = (await this._writeToLinkedFile()) || synced;
       }
       this._updateSyncDot();
+      this._emit();
       if (!silent) {
         this.toast(synced ? this.t.toastSavedSync : this.t.toastSavedLocal);
       }
@@ -659,6 +744,7 @@
           }
           const ok = await this._writeToLinkedFile();
           this._updateSyncDot();
+          this._emit();
           this.toast(ok ? this.t.toastWrittenFile(this.fileHandle.name) : this.t.toastWriteErr);
           return ok;
         } catch (err) {
@@ -984,25 +1070,36 @@
       );
     }
 
+    _addDocListener(type, handler, options) {
+      document.addEventListener(type, handler, options);
+      this._cleanupFns.push(() => document.removeEventListener(type, handler, options));
+    }
+
     _bindEvents() {
-      let selTimer = null;
       const onSelectionChange = (delay = 10) => {
-        clearTimeout(selTimer);
-        selTimer = setTimeout(() => this._handleSelection(), delay);
+        clearTimeout(this._selTimer);
+        this._selTimer = setTimeout(() => {
+          if (!this._destroyed) this._handleSelection();
+        }, delay);
       };
-      document.addEventListener('mouseup', (e) => {
+      this._addDocListener('mouseup', (e) => {
         if (e.target.closest?.('.hm-root')) return;
         onSelectionChange(10);
       });
-      document.addEventListener('touchend', (e) => {
+      this._addDocListener('touchend', (e) => {
         if (e.target.closest?.('.hm-root')) return;
         onSelectionChange(140);
       }, { passive: true });
-      document.addEventListener('selectionchange', () => {
-        if (this.el.modalBackdrop.classList.contains('hm-open')) return;
+      this._addDocListener('selectionchange', () => {
+        if (
+          this.el.composer.style.display !== 'none' ||
+          this.el.backdrop.classList.contains('hm-open')
+        ) {
+          return;
+        }
         onSelectionChange(this._isTouchDevice() ? 160 : 40);
       });
-      document.addEventListener('keyup', (e) => {
+      this._addDocListener('keyup', (e) => {
         if (e.target.closest?.('.hm-root')) return;
         if (matchesShortcut(e, this.settings.shortcut)) {
           this._handleSelection(true);
@@ -1015,7 +1112,7 @@
         onSelectionChange(10);
       });
 
-      document.addEventListener('click', (e) => {
+      this._addDocListener('click', (e) => {
         const mark = e.target.closest?.('mark.hm-mark');
         if (mark) {
           this._switchTab('page');
@@ -1215,12 +1312,14 @@
       this.el.backdrop.classList.add('hm-open');
       this.el.drawer.classList.add('hm-open');
       this._renderDrawerBody();
+      this._emit();
     }
 
     closeDrawer() {
       this.drawerOpen = false;
       this.el.backdrop.classList.remove('hm-open');
       this.el.drawer.classList.remove('hm-open');
+      this._emit();
     }
 
     _updateBadge() {
@@ -1490,15 +1589,31 @@
   const Hamesh = {
     version: VERSION,
     init(options = {}) {
-      if (activeInstance) return activeInstance;
+      if (typeof document === 'undefined') return null;
+      if (activeInstance && !activeInstance._destroyed) return activeInstance;
       activeInstance = new HameshInstance(options);
       return activeInstance;
+    },
+    destroy() {
+      if (activeInstance) {
+        activeInstance.destroy();
+        activeInstance = null;
+      }
     },
     get instance() {
       return activeInstance;
     },
     setLanguage(lang) {
       activeInstance?._saveSettings({ lang: lang === 'en' ? 'en' : 'ar' }, false);
+    },
+    setPage(pageContext) {
+      activeInstance?.setPage(pageContext);
+    },
+    refreshHighlights() {
+      activeInstance?.refreshHighlights();
+    },
+    subscribe(listener) {
+      return activeInstance ? activeInstance.subscribe(listener) : () => {};
     },
     toMarkdown(opts) {
       return activeInstance ? activeInstance.toMarkdown(opts) : '';
@@ -1512,6 +1627,7 @@
   };
 
   function autoInitIfConfigured() {
+    if (typeof document === 'undefined') return;
     const script = document.querySelector('script[data-hamesh-auto]');
     if (!script || activeInstance) return;
     Hamesh.init({
@@ -1527,10 +1643,12 @@
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', autoInitIfConfigured);
-  } else {
-    autoInitIfConfigured();
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', autoInitIfConfigured);
+    } else {
+      autoInitIfConfigured();
+    }
   }
 
   global.Hamesh = Hamesh;

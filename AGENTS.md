@@ -4,7 +4,7 @@ Read [llms.txt](./llms.txt) first for the complete architecture map, environment
 
 ## Core Operating Rules
 
-1. **Zero-Dependency Standard:** Keep `sdk/`, `php/`, and `server/` 100% dependency-free (vanilla JS/CSS, plain PHP 8.0+, Node.js built-ins only). Do not introduce Composer, npm runtime dependencies, or build steps unless explicitly requested.
+1. **Zero-Dependency Standard:** Keep `sdk/`, `react/`, `php/`, and `server/` 100% dependency-free (vanilla JS/CSS, optional `react` peer dependency only, plain PHP 8.0+, Node.js built-ins only). Do not introduce Composer, npm runtime dependencies, or build steps unless explicitly requested.
 2. **Security Invariants (Never Weaken):**
    - PHP portal MUST remain **fail-closed** when `HAMESH_ACCESS_CODE` is empty.
    - Never expose `php/docs/`, `php/storage/`, `php/lib/`, `.env`, or `php/config.local.php` to direct HTTP access.
@@ -26,5 +26,5 @@ When asked to apply Hamesh margin reviews:
 ## Verification Checklist After Changes
 
 - PHP syntax: `for f in php/*.php php/lib/*.php; do php -l "$f"; done`
-- JS syntax: `node --check sdk/hamesh.js && node --check server/hamesh-server.mjs && node --check scripts/hash-code.mjs`
+- JS syntax: `node --check sdk/hamesh.js && node --check sdk/hamesh.mjs && node --check react/index.mjs && node --check server/hamesh-server.mjs && node --check scripts/hash-code.mjs`
 - Verify unauthenticated requests redirect/401, bot UAs return 403, valid CSRF POST persists `hamesh-reviews.md`, and admin routes enforce `HAMESH_ADMIN_CODE`.

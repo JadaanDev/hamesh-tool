@@ -13,6 +13,9 @@ demo/hamesh-reviews.json
 hamesh-reviews.md
 hamesh-reviews.json
 
+# Local landing page site (jadaan.dev/hamesh preview)
+landing/
+
 # OS / Editor
 .DS_Store
 Thumbs.db

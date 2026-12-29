@@ -5,7 +5,8 @@
 
 ## Quick Architecture Map
 
-- `sdk/hamesh.js` & `sdk/hamesh.css` — Standalone zero-dependency browser SDK. Supports desktop (`mouseup`/`keyup`) and mobile iOS Safari / Android Chrome (`selectionchange`/`touchend`, docked safe-area pill, `100dvh`, `16px` anti-zoom inputs). Sends `credentials: 'same-origin'` and `X-Hamesh-CSRF` on sync requests.
+- `sdk/hamesh.js`, `sdk/hamesh.mjs`, `sdk/hamesh.d.ts`, `sdk/hamesh.css` — Standalone zero-dependency browser SDK with ESM wrapper, full TypeScript types, SSR safety, SPA lifecycle (`setPage`, `refreshHighlights`, `subscribe`, `destroy`), and mobile iOS Safari / Android Chrome UX. Sends `credentials: 'same-origin'` and `X-Hamesh-CSRF` on sync requests.
+- `react/index.mjs` & `react/index.d.ts` — Zero-dependency React 16.8+ / Next.js App Router (`'use client'`) bindings exporting `<HameshReview />`, `<HameshProvider />`, `useHamesh()`, and `HameshContext` with full TypeScript types and StrictMode/SSR safety.
 - `php/index.php` — PHP 8.0+ front controller (Apache/cPanel/Nginx/built-in server). Enforces bot shield, private access code auth, CSRF, read-only lockdown, auto-SDK injection, and Markdown rendering.
 - `php/config.php` — Loads `.env` or `php/config.local.php`. Fails closed (503) if `HAMESH_ACCESS_CODE` is unset.
 - `php/lib/Security.php` — `X-Robots-Tag: noindex`, bad-bot UA blocking, honeypot + form timing check, IP rate limiting + lockout, timing-safe verification (`hash_equals`, `password_verify`, `sha256:`), `HttpOnly`/`SameSite=Lax` sessions, per-session CSRF.
